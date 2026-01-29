@@ -1,18 +1,22 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Check } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Check, Volume2 } from 'lucide-react';
 import LeafScanner from '../components/LeafScanner';
+import Button from '../components/ui/Button';
+import Avatar from '../components/ui/Avatar';
+import Card from '../components/ui/Card';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const Wizard = () => {
     const navigate = useNavigate();
+    const { t, tOpt, speak, language } = useLanguage();
     const [step, setStep] = useState(0);
     const [formData, setFormData] = useState({
         image: null,
         cropType: '',
         growthStage: '',
         season: '',
-        location: ''
     });
 
     const crops = ["Tomato", "Rice", "Cotton", "Potato", "Chili", "Banana", "Other"];
@@ -20,9 +24,8 @@ const Wizard = () => {
     const seasons = ["Summer", "Monsoon", "Winter"];
 
     const handleNext = () => {
-        if (step < 4) setStep(step + 1);
+        if (step < 3) setStep(step + 1);
         else {
-            // Navigate to result with state
             navigate('/result', { state: formData });
         }
     };
@@ -36,21 +39,20 @@ const Wizard = () => {
         setFormData(prev => ({ ...prev, [key]: value }));
     };
 
-    // Helper for selection buttons
-    const SelectionGrid = ({ options, selected, onSelect }) => (
+    const SelectionGrid = ({ options, selected, onSelect, category }) => (
         <div className="grid grid-cols-2 gap-3">
             {options.map((opt) => (
                 <button
                     key={opt}
                     onClick={() => onSelect(opt)}
-                    className={`p-4 rounded-xl border-2 text-left transition-all ${selected === opt
-                        ? 'border-primary-500 bg-primary-50 text-primary-700'
-                        : 'border-gray-100 bg-white text-gray-600 hover:border-gray-200'
+                    className={`p-4 rounded-xl border-2 text-left transition-all duration-200 ${selected === opt
+                        ? 'border-primary-500 bg-primary-50 text-primary-700 shadow-md transform scale-105'
+                        : 'border-white/50 bg-white/40 backdrop-blur-sm text-gray-600 hover:border-white hover:bg-white/60'
                         }`}
                 >
                     <div className="flex justify-between items-center">
-                        <span className="font-medium">{opt}</span>
-                        {selected === opt && <Check className="w-4 h-4 text-primary-600" />}
+                        <span className="font-display font-medium">{tOpt(category, opt)}</span>
+                        {selected === opt && <Check className="w-5 h-5 text-primary-600" />}
                     </div>
                 </button>
             ))}
@@ -59,43 +61,46 @@ const Wizard = () => {
 
     const steps = [
         {
-            title: "Image Input",
-            component: <LeafScanner onImageSelect={(file) => updateData('image', file)} />
-        },
-        {
-            title: "Crop Information",
-            question: "Which crop is this?",
-            component: <SelectionGrid options={crops} selected={formData.cropType} onSelect={(v) => updateData('cropType', v)} />
-        },
-        {
-            title: "Growth Stage",
-            question: "What is the growth stage?",
-            component: <SelectionGrid options={stages} selected={formData.growthStage} onSelect={(v) => updateData('growthStage', v)} />
-        },
-        {
-            title: "Season",
-            question: "Current season?",
-            component: <SelectionGrid options={seasons} selected={formData.season} onSelect={(v) => updateData('season', v)} />
-        },
-        {
-            title: "Location",
-            question: "Where is the farm located? (Optional)",
+            titleKey: "analysis_needed",
+            questionKey: "upload_instruction",
+            avatarMood: "greeting",
             component: (
-                <div className="space-y-4">
-                    <input
-                        type="text"
-                        placeholder="Enter city or region"
-                        value={formData.location}
-                        onChange={(e) => updateData('location', e.target.value)}
-                        className="w-full p-4 rounded-xl border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
-                    />
-                    <button className="text-sm text-primary-600 font-medium">
-                        📍 Auto-detect location
-                    </button>
+                <div className="bg-white/40 backdrop-blur-sm p-4 rounded-2xl border border-white/50">
+                    <LeafScanner onImageSelect={(file) => updateData('image', file)} />
                 </div>
             )
+        },
+        {
+            titleKey: "crop_info_title",
+            questionKey: "crop_question",
+            avatarMood: "thinking",
+            component: <SelectionGrid options={crops} selected={formData.cropType} onSelect={(v) => updateData('cropType', v)} category="crops" />
+        },
+        {
+            titleKey: "growth_stage_title",
+            questionKey: "growth_question",
+            avatarMood: "thinking",
+            component: <SelectionGrid options={stages} selected={formData.growthStage} onSelect={(v) => updateData('growthStage', v)} category="stages" />
+        },
+        {
+            titleKey: "season_title",
+            questionKey: "season_question",
+            avatarMood: "thinking",
+            component: <SelectionGrid options={seasons} selected={formData.season} onSelect={(v) => updateData('season', v)} category="seasons" />
         }
     ];
+
+    // Play TTS when step changes
+    useEffect(() => {
+        if (!steps || !steps[step]) return;
+        const currentData = steps[step];
+        const key = currentData.questionKey || currentData.titleKey;
+        if (key) {
+            const textToSpeak = t(key);
+            // Short delay to allow render
+            setTimeout(() => speak(textToSpeak), 100);
+        }
+    }, [step, language]); // Re-run when step or language changes
 
     const isNextDisabled = () => {
         if (step === 0 && !formData.image) return true;
@@ -106,51 +111,89 @@ const Wizard = () => {
     };
 
     return (
-        <div className="h-full flex flex-col pt-12">
-            {/* Header */}
-            <div className="px-6 pb-4 flex items-center justify-between">
-                <button onClick={handleBack} className="p-2 -ml-2 rounded-full hover:bg-gray-100">
-                    <ChevronLeft className="w-6 h-6 text-gray-600" />
+        <div className="h-full flex flex-col pt-4">
+            {/* Navigation Header */}
+            <div className="px-6 py-2 flex items-center justify-between">
+                <button onClick={handleBack} className="p-2 -ml-2 rounded-full hover:bg-black/5 text-gray-700 transition-colors">
+                    <ChevronLeft className="w-6 h-6" />
                 </button>
-                <div className="flex gap-1">
+                <div className="flex gap-1.5">
                     {steps.map((_, i) => (
-                        <div key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i <= step ? 'w-6 bg-primary-500' : 'w-2 bg-gray-200'}`} />
+                        <motion.div
+                            key={i}
+                            initial={false}
+                            animate={{
+                                width: i === step ? 24 : 8,
+                                backgroundColor: i <= step ? '#10b981' : '#e5e7eb'
+                            }}
+                            className="h-2 rounded-full"
+                        />
                     ))}
                 </div>
-                <div className="w-8" /> {/* Spacer */}
+                <div className="w-8" />
             </div>
 
-            {/* Content */}
-            <div className="flex-1 overflow-y-auto px-6 py-4">
+            {/* Main Content Area */}
+            <div className="flex-1 overflow-y-auto px-6 py-2 scrollbar-hide">
                 <AnimatePresence mode="wait">
                     <motion.div
                         key={step}
                         initial={{ x: 20, opacity: 0 }}
                         animate={{ x: 0, opacity: 1 }}
                         exit={{ x: -20, opacity: 0 }}
-                        transition={{ duration: 0.2 }}
+                        transition={{ duration: 0.3, ease: "easeOut" }}
+                        className="space-y-6"
                     >
-                        {steps[step].question && (
-                            <h2 className="text-2xl font-bold text-gray-900 mb-6">{steps[step].question}</h2>
-                        )}
-                        {steps[step].component}
+                        {/* Avatar & Bubble */}
+                        <div className="flex flex-col items-center space-y-4">
+                            <Avatar mood={steps[step].avatarMood} size="md" />
+                            <Card className="w-full bg-white/80 backdrop-blur-md border-none shadow-sm relative group">
+                                <div className="p-5 pb-12 text-center">
+                                    <p className="text-gray-800 font-medium text-lg leading-relaxed">
+                                        {t(steps[step].questionKey)}
+                                    </p>
+                                </div>
+
+                                {/* Large Speak Button */}
+                                <div className="absolute bottom-0 left-0 w-full flex justify-center -mb-5 z-20">
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            const text = t(steps[step].questionKey);
+                                            console.log("Speaking:", text);
+                                            speak(text);
+                                        }}
+                                        className="flex items-center space-x-2 bg-primary-100 hover:bg-primary-200 text-primary-700 px-6 py-2.5 rounded-full shadow-md border-2 border-white transition-all transform active:scale-95"
+                                    >
+                                        <Volume2 size={24} className="text-primary-600" />
+                                        <span className="font-bold text-sm">
+                                            {language === 'ta' ? 'கேள்' : 'Listen'}
+                                        </span>
+                                    </button>
+                                </div>
+                            </Card>
+                        </div>
+
+                        {/* Interactive Component */}
+                        <div className="pt-2 pb-20">
+                            {steps[step].component}
+                        </div>
                     </motion.div>
                 </AnimatePresence>
             </div>
 
-            {/* Footer */}
-            <div className="p-6 bg-white border-t border-gray-100">
-                <button
+            {/* Fixed Bottom Action Bar */}
+            <div className="absolute bottom-0 left-0 w-full p-6 bg-gradient-to-t from-white via-white/80 to-transparent z-10">
+                <Button
+                    variant="primary"
+                    size="lg"
+                    className="w-full shadow-lg shadow-primary-500/20"
                     onClick={handleNext}
                     disabled={isNextDisabled()}
-                    className={`w-full py-4 rounded-2xl font-semibold text-lg flex items-center justify-center transition-all ${isNextDisabled()
-                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                        : 'bg-primary-600 text-white shadow-lg shadow-green-200 active:scale-95'
-                        }`}
                 >
-                    {step === steps.length - 1 ? 'Analyze Crop Disease' : 'Next Step'}
+                    {step === steps.length - 1 ? t('analyze') : t('continue')}
                     {step < steps.length - 1 && <ChevronRight className="ml-2 w-5 h-5" />}
-                </button>
+                </Button>
             </div>
         </div>
     );

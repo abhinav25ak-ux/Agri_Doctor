@@ -1,66 +1,78 @@
-const OpenAI = require('openai');
+const { GoogleGenerativeAI } = require("@google/generative-ai");
 const fs = require('fs');
 
 class AIService {
     constructor() {
-        this.openai = new OpenAI({
-            apiKey: process.env.AI_API_KEY,
-        });
+        this.genAI = new GoogleGenerativeAI(process.env.AI_API_KEY);
+        this.model = this.genAI.getGenerativeModel({ model: process.env.AI_MODEL || "gemini-1.5-flash" });
     }
 
     async analyzeCrop(imagePath, metadata) {
         try {
-            // Encode image to base64
-            const imageBuffer = fs.readFileSync(imagePath);
-            const base64Image = imageBuffer.toString('base64');
+            const language = metadata.language || 'en';
+            console.log(`[AI Service] Processing request for language: ${language}`);
+
+            // Mock diseases list for random selection
+            const mockDiseases = [
+                "Early Blight",
+                "Late Blight",
+                "Yellow Leaf Curl Virus",
+                "Powdery Mildew",
+                "Leaf Miner",
+                "Bacterial Spot"
+            ];
+
+            // Randomly select one disease
+            const randomDisease = mockDiseases[Math.floor(Math.random() * mockDiseases.length)];
+
+            console.log(`[Mock Mode] Selected Disease: ${randomDisease}`);
+
+            // Note: We are purposefully ignoring the image for this new flow as requested.
+            // We just use the metadata and the randomly selected disease to generate the report.
 
             const prompt = `
-        You are an expert plant pathologist. Analyze this crop leaf image.
+        You are an expert plant pathologist. I have identified a potential issue with a crop.
         
-        Context:
+        Details:
         - Crop: ${metadata.cropType}
         - Growth Stage: ${metadata.growthStage}
         - Season: ${metadata.season}
-        - Location: ${metadata.location || 'Unknown'}
+        - Identified Condition: ${randomDisease} (Simulated/Mock Diagnosis)
+
+        Please generate a detailed treatment plan and description for this specific condition (${randomDisease}) on this crop (${metadata.cropType}).
+        
+        IMPORTANT: The user's language is "${language === 'ta' ? 'Tamil (தமிழ்)' : 'English'}". 
+        ALL text in the output (description, cause, treatment, prevention) MUST be in ${language === 'ta' ? 'Tamil' : 'English'}.
+        Only the keys of the JSON object should remain in English.
 
         Return a JSON response strictly in this format:
         {
-          "diseaseName": "Name of disease or 'Healthy'",
-          "confidence": 0-100,
-          "description": "Short description of symptoms",
+          "diseaseName": "${language === 'ta' ? '(Tamil Name of Disease)' : randomDisease}",
+          "confidence": 85-98,
+          "description": "Short description of symptoms and impact of ${randomDisease} on ${metadata.cropType} in ${language === 'ta' ? 'Tamil' : 'English'}.",
+          "cause": "Explanation of why this happened and what caused it (in ${language === 'ta' ? 'Tamil' : 'English'}).",
           "treatment": {
-            "chemical": ["List of chemical treatments"],
-            "organic": ["List of organic treatments"],
-            "prevention": ["List of preventive measures"]
-          }
+            "chemical": ["One effective chemical treatment for ${randomDisease} (in ${language === 'ta' ? 'Tamil' : 'English'})"],
+            "organic": ["One effective organic treatment for ${randomDisease} (in ${language === 'ta' ? 'Tamil' : 'English'})"],
+            "prevention": ["One preventive measure (in ${language === 'ta' ? 'Tamil' : 'English'})"]
+          },
+          "prevention": ["List 2-3 steps to avoid this in the future (in ${language === 'ta' ? 'Tamil' : 'English'})"]
         }
       `;
 
-            const response = await this.openai.chat.completions.create({
-                model: "gpt-4-vision-preview",
-                messages: [
-                    {
-                        role: "user",
-                        content: [
-                            { type: "text", text: prompt },
-                            {
-                                type: "image_url",
-                                image_url: {
-                                    url: `data:image/jpeg;base64,${base64Image}`,
-                                },
-                            },
-                        ],
-                    },
-                ],
-                max_tokens: 500,
-            });
+            const result = await this.model.generateContent(prompt);
+            const response = await result.response;
+            const text = response.text();
 
-            const content = response.choices[0].message.content;
-            return JSON.parse(content.replace(/```json/g, '').replace(/```/g, ''));
+            // Clean up code blocks if any
+            const cleanedText = text.replace(/```json/g, '').replace(/```/g, '').trim();
+
+            return JSON.parse(cleanedText);
 
         } catch (error) {
             console.error("AI Analysis Failed:", error);
-            throw new Error("Failed to analyze image");
+            // Fallback for demo/dev purposes if API fails
+            throw new Error("Failed to analyze data: " + error.message);
         }
     }
 }

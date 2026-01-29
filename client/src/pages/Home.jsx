@@ -1,62 +1,103 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Sprout, ChevronRight, Activity } from 'lucide-react';
+import { ChevronRight, Camera, Sparkles } from 'lucide-react';
 import { motion } from 'framer-motion';
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
+import Avatar from '../components/ui/Avatar';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const Home = () => {
     const navigate = useNavigate();
+    const { t, language } = useLanguage();
+
+    const isTamil = language === 'ta';
 
     return (
-        <div className="h-full flex flex-col items-center justify-between p-6 pt-20 pb-10">
-            <div className="flex flex-col items-center text-center space-y-6">
-                <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ type: "spring", stiffness: 260, damping: 20 }}
-                    className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mb-4"
-                >
-                    <Sprout className="w-12 h-12 text-primary-600" />
-                </motion.div>
+        <div className="min-h-full flex flex-col p-6 pb-10">
+            {/* Hero Section */}
+            <div className="flex-1 flex flex-col items-center justify-center text-center space-y-6 mt-4">
+
+                <Avatar mood="greeting" size="xl" />
 
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.2 }}
+                    className="space-y-3 max-w-[280px]"
                 >
-                    <h1 className="text-3xl font-bold text-gray-900 mb-2">Agri-Doctor AI</h1>
-                    <p className="text-lg text-gray-500">Smart Crop Disease Detection & Treatment Assistant</p>
-                </motion.div>
-
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.4 }}
-                    className="p-4 bg-green-50 rounded-xl border border-green-100 mt-8 max-w-xs"
-                >
-                    <p className="text-sm text-green-800">
-                        "Your 24/7 personal crop expert. Just take a photo and get instant treatment advice."
+                    <h1 className={`${isTamil ? 'text-3xl leading-snug' : 'text-4xl leading-tight'} font-extrabold text-gray-900`}>
+                        {t('welcome_title')} <br />
+                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-primary-400">
+                            {t('welcome_subtitle')}
+                        </span>
+                    </h1>
+                    <p className={`text-gray-600 ${isTamil ? 'text-base' : 'text-lg'} leading-relaxed`}>
+                        {t('welcome_desc')}
                     </p>
                 </motion.div>
+
             </div>
 
+            {/* Feature Cards - now more compact/integrated */}
+            <div className="space-y-4 mb-8">
+                <Card
+                    className="p-5 flex items-center space-x-4 border-l-4 border-l-primary-500 bg-white/40"
+                    glass={true}
+                    hover={false}
+                    delay={0.4}
+                >
+                    <div className="bg-primary-100/80 p-3 rounded-full text-primary-600">
+                        <Camera size={24} />
+                    </div>
+                    <div className="text-left">
+                        <h3 className="font-bold text-gray-900">{t('snap_photo_title')}</h3>
+                        <p className="text-sm text-gray-600">{t('snap_photo_desc')}</p>
+                    </div>
+                </Card>
+
+                <Card
+                    className="p-5 flex items-center space-x-4 border-l-4 border-l-secondary-500 bg-white/40"
+                    glass={true}
+                    hover={false}
+                    delay={0.5}
+                >
+                    <div className="bg-secondary-100/80 p-3 rounded-full text-secondary-600">
+                        <Sparkles size={24} />
+                    </div>
+                    <div className="text-left">
+                        <h3 className="font-bold text-gray-900">{t('instant_cure_title')}</h3>
+                        <p className="text-sm text-gray-600">{t('instant_cure_desc')}</p>
+                    </div>
+                </Card>
+            </div>
+
+            {/* Action Buttons */}
             <motion.div
-                className="w-full space-y-4"
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.6 }}
+                className="w-full space-y-4"
             >
-                <button
+                <Button
+                    variant="primary"
+                    size="lg"
+                    className="w-full justify-between group"
                     onClick={() => navigate('/diagnose')}
-                    className="w-full py-4 bg-primary-600 hover:bg-primary-700 text-white rounded-2xl font-semibold text-lg shadow-lg shadow-green-200 flex items-center justify-center group transition-all transform active:scale-95"
                 >
-                    Start Crop Diagnosis
-                    <ChevronRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </button>
+                    <span className="flex items-center">
+                        <Camera className="mr-2" size={20} />
+                        {t('start_diagnosis')}
+                    </span>
+                    <ChevronRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
+                </Button>
 
-                <button className="w-full py-3 bg-white text-gray-600 rounded-2xl font-medium border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-colors">
-                    <Activity className="ml-2 w-4 h-4 mr-2" />
-                    How It Works
-                </button>
+                <Button
+                    variant="ghost"
+                    className="w-full"
+                >
+                    {t('view_history')}
+                </Button>
             </motion.div>
         </div>
     );

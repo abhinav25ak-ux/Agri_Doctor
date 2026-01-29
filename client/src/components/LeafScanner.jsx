@@ -1,7 +1,9 @@
 import React, { useState, useRef } from 'react';
 import { Camera, Upload, X } from 'lucide-react';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const LeafScanner = ({ onImageSelect }) => {
+    const { t } = useLanguage();
     const [preview, setPreview] = useState(null);
     const fileInputRef = useRef(null);
 
@@ -23,8 +25,8 @@ const LeafScanner = ({ onImageSelect }) => {
     return (
         <div className="w-full space-y-4">
             <div className="text-center space-y-2 mb-6">
-                <h2 className="text-2xl font-bold text-gray-900">Step 1: Capture Leaf</h2>
-                <p className="text-gray-500">Take a clear photo of the affected leaf close-up.</p>
+                <h2 className="text-2xl font-bold text-gray-900">{t('step_1_title')}</h2>
+                <p className="text-gray-500">{t('step_1_desc')}</p>
             </div>
 
             {preview ? (
@@ -46,7 +48,7 @@ const LeafScanner = ({ onImageSelect }) => {
                         <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
                             <Upload className="w-8 h-8 text-green-600" />
                         </div>
-                        <span className="font-medium text-gray-600">Upload from Gallery</span>
+                        <span className="font-medium text-gray-600">{t('upload_gallery')}</span>
                     </button>
 
                     <input
@@ -68,7 +70,7 @@ const LeafScanner = ({ onImageSelect }) => {
                         />
                         <button className="w-full py-4 bg-primary-600 text-white rounded-xl font-semibold flex items-center justify-center shadow-lg active:scale-95 transition-transform">
                             <Camera className="w-5 h-5 mr-2" />
-                            Open Camera
+                            {t('open_camera')}
                         </button>
                     </div>
                 </div>
